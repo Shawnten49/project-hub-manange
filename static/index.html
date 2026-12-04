@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Local Project Hub · 本地项目控制台</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            canvas: "#080b12",
+            panel: "#0d121c",
+            line: "#20293a",
+            mint: "#63f5b6",
+            cyan: "#55c8ff"
+          },
+          fontFamily: {
+            sans: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Microsoft YaHei", "sans-serif"],
+            mono: ["SFMono-Regular", "Cascadia Code", "Cascadia Mono", "Consolas", "Liberation Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="/static/css/app.css?v=20261202-force-stop">
+  <script type="module" src="/static/js/main.js?v=20261202-force-stop"></script>
+</head>
+<body class="font-sans antialiased">
+  <div id="toastRegion" class="pointer-events-none fixed bottom-5 right-5 z-[100] flex w-[min(92vw,390px)] flex-col gap-2" aria-live="polite"></div>
+
+  <header class="sticky top-0 z-30 border-b border-white/[0.06] bg-[#080b12]/80 backdrop-blur-xl">
+    <div class="mx-auto flex h-[72px] max-w-[1480px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div class="flex min-w-0 items-center gap-3.5">
+        <div class="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-mint/25 bg-mint/[0.08] text-mint shadow-[0_0_30px_rgba(99,245,182,0.1)]">
+          <i data-lucide="square-terminal" class="h-5 w-5"></i>
+          <span class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-mint shadow-[0_0_8px_#63f5b6]"></span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="truncate text-[15px] font-bold tracking-[-0.01em] text-slate-100 sm:text-base">Local Project Hub</h1>
+            <span class="hidden rounded border border-slate-700/70 bg-slate-800/40 px-1.5 py-0.5 font-mono text-[9px] text-slate-400 sm:inline">LOCAL</span>
+          </div>
+          <p class="mt-0.5 truncate text-[11px] text-slate-500">本地 Web 项目统一管理控制台</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <div id="hubConnection" class="hidden items-center gap-2 rounded-full border border-mint/15 bg-mint/[0.05] px-3 py-1.5 text-[11px] text-mint sm:flex">
+          <span class="status-dot is-live h-[6px] w-[6px]"></span>
+          <span id="connectionText">控制台在线</span>
+        </div>
+        <button id="addProjectButton" type="button" class="inline-flex h-10 items-center gap-2 rounded-xl bg-mint px-3.5 text-sm font-bold text-[#06110c] shadow-[0_8px_30px_rgba(99,245,182,0.15)] transition hover:-translate-y-0.5 hover:bg-[#7bfac6]">
+          <i data-lucide="plus" class="h-4 w-4"></i>
+          <span class="hidden sm:inline">添加项目</span>
+          <span class="sm:hidden">添加</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-[1480px] px-4 pb-16 pt-8 sm:px-6 lg:px-8 lg:pt-10">
+    <section class="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <div class="mb-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-mint/70">
+          <span class="h-px w-5 bg-mint/40"></span>
+          Control Plane
+        </div>
+        <h2 class="text-2xl font-bold tracking-[-0.035em] text-slate-100 sm:text-[30px]">项目运行时总览</h2>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">集中启动、监控和停止本地 Web 服务。状态由进程与端口双重校验，外部关闭后自动纠正。</p>
+      </div>
+      <div class="flex items-center gap-2 font-mono text-[10px] text-slate-600">
+        <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+        <span>最近同步</span>
+        <span id="lastUpdated" class="text-slate-400">--:--:--</span>
+      </div>
+    </section>
+
+    <section class="mb-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div class="metric-card glass-panel rounded-2xl p-4 sm:p-5" style="--metric-glow: rgba(85,200,255,.10)">
+        <div class="relative z-10 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold tracking-wide text-slate-500">总项目数</p>
+            <div class="mt-2 flex items-end gap-2">
+              <strong id="totalCount" class="font-mono text-3xl leading-none text-slate-100">0</strong>
+              <span class="pb-0.5 text-[11px] text-slate-600">projects</span>
+            </div>
+            <p id="totalHint" class="mt-2 text-[10px] text-slate-600">等待添加本地项目</p>
+          </div>
+          <div class="grid h-10 w-10 place-items-center rounded-xl border border-cyan/15 bg-cyan/[0.06] text-cyan">
+            <i data-lucide="layers-3" class="h-5 w-5"></i>
+          </div>
+        </div>
+      </div>
+      <div class="metric-card glass-panel rounded-2xl p-4 sm:p-5" style="--metric-glow: rgba(99,245,182,.10)">
+        <div class="relative z-10 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold tracking-wide text-slate-500">正在运行</p>
+            <div class="mt-2 flex items-end gap-2">
+              <strong id="runningCount" class="font-mono text-3xl leading-none text-mint">0</strong>
+              <span class="pb-0.5 text-[11px] text-slate-600">active</span>
+            </div>
+            <p id="runningHint" class="mt-2 text-[10px] text-slate-600">所有服务均已停止</p>
+          </div>
+          <div class="grid h-10 w-10 place-items-center rounded-xl border border-mint/15 bg-mint/[0.06] text-mint">
+            <i data-lucide="activity" class="h-5 w-5"></i>
+          </div>
+        </div>
+      </div>
+      <div class="metric-card glass-panel rounded-2xl p-4 sm:p-5" style="--metric-glow: rgba(113,134,164,.07)">
+        <div class="relative z-10 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold tracking-wide text-slate-500">已停止</p>
+            <div class="mt-2 flex items-end gap-2">
+              <strong id="stoppedCount" class="font-mono text-3xl leading-none text-slate-300">0</strong>
+              <span class="pb-0.5 text-[11px] text-slate-600">offline</span>
+            </div>
+            <p id="stoppedHint" class="mt-2 text-[10px] text-slate-600">暂无离线项目</p>
+          </div>
+          <div class="grid h-10 w-10 place-items-center rounded-xl border border-slate-600/20 bg-slate-700/[0.08] text-slate-500">
+            <i data-lucide="circle-stop" class="h-5 w-5"></i>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="mb-5 flex flex-col gap-3 rounded-2xl border border-white/[0.055] bg-[#0b1019]/75 p-3 sm:flex-row sm:items-center">
+      <div class="relative min-w-0 flex-1">
+        <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600"></i>
+        <input id="searchInput" type="search" class="h-10 w-full rounded-xl border border-slate-700/35 bg-[#070b12]/80 pl-9 pr-3 text-sm text-slate-200 placeholder:text-slate-600 focus:border-cyan/50 focus:outline-none" placeholder="搜索名称、描述、目录或启动命令…" autocomplete="off">
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="refreshButton" type="button" class="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-700/45 bg-slate-800/25 px-3.5 text-xs font-semibold text-slate-400 transition hover:border-slate-600 hover:text-slate-200">
+          <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+          <span>刷新状态</span>
+        </button>
+        <button id="stopAllButton" type="button" class="inline-flex h-10 items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/[0.06] px-3.5 text-xs font-semibold text-rose-300/80 transition hover:border-rose-500/35 hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-35">
+          <i data-lucide="power" class="h-3.5 w-3.5"></i>
+          <span>一键全部停止</span>
+        </button>
+      </div>
+    </section>
+
+    <div id="loadError" class="mb-5 hidden rounded-xl border border-rose-500/20 bg-rose-500/[0.07] px-4 py-3 text-sm text-rose-300"></div>
+    <section id="projectsGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-live="polite"></section>
+  </main>
+
+  <div id="projectModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle"></div>
+  <div id="logDrawer" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="logProjectTitle"></div>
+</body>
+</html>
