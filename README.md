@@ -1,6 +1,6 @@
-# Local Project Hub
+# Project Hub Manage
 
-Local Project Hub 是一个面向本地开发者的 Web 项目统一管理控制台。它把分散在多个目录中的 FastAPI、Flask、Streamlit 等本地服务集中到一个页面中，提供启动、停止、状态检测、日志查看和快捷访问。
+Project Hub Manage 是一个面向本地开发者的 Web 项目统一管理控制台。它把分散在多个目录中的 FastAPI、Flask、Streamlit 等本地服务集中到一个页面中，提供启动、停止、状态检测、日志查看和快捷访问。
 
 项目默认只监听 `127.0.0.1`，配置、运行数据和日志均保存在本机。
 
